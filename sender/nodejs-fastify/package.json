@@ -1,0 +1,28 @@
+{
+    "name": "nodejs-fastify-rate-limiter",
+    "version": "1.0.0",
+    "description": "Rate limiter comparison using Fastify and TypeScript",
+    "main": "dist/index.js",
+    "scripts": {
+        "tsc": "tsc --init",
+        "dev": "nodemon src/index.ts",
+        "build": "tsc --project .",
+        "start": "ts-node src/index.ts"
+    },
+    "author": "D.E.",
+    "license": "MIT",
+    "dependencies": {
+        "@fastify/cors": "^11.1.0",
+        "axios": "^1.13.2",
+        "bottleneck": "^2.19.5",
+        "fastify": "^5.6.2",
+        "limiter": "^3.0.0",
+        "rate-limiter-flexible": "^8.2.1"
+    },
+    "devDependencies": {
+        "typescript": "^5.9.3",
+        "@types/node": "^24.10.1",
+        "ts-node": "^10.9.2",
+        "nodemon": "^3.1.11"
+    }
+}

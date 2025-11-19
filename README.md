@@ -1,24 +1,39 @@
 # API Rate Limiter 效能比較專案
 
-這個專案包含兩個 Go Fiber 應用程式，用於測試和比較三種不同 rate limiter 實作的效果。
+這個專案用於測試和比較不同程式語言與框架中的 rate limiter 實作效果，包含 Go Fiber 和 Node.js Fastify 兩種實作。
 
 ## 專案結構
 
 ```
 api-limiter-compare/
-├── receiver/          # 接收端專案
+├── receiver/              # 接收端專案 (Go)
 │   ├── main.go
 │   ├── go.mod
 │   └── stats/
-│       └── tracker.go # 統計追蹤器
+│       └── tracker.go     # 統計追蹤器
 ├── sender/
-│   └── go-fiber/      # Go Fiber 發送端專案
-│       ├── main.go
-│       ├── go.mod
-│       └── limiters/
-│           ├── basic.go   # golang.org/x/time/rate
-│           ├── juju.go    # github.com/juju/ratelimit
-│           └── uber.go    # go.uber.org/ratelimit
+│   ├── go-fiber/          # Go Fiber 發送端專案
+│   │   ├── main.go
+│   │   ├── go.mod
+│   │   └── limiters/
+│   │       ├── basic.go   # golang.org/x/time/rate
+│   │       ├── juju.go    # github.com/juju/ratelimit
+│   │       └── uber.go    # go.uber.org/ratelimit
+│   └── nodejs-fastify/    # Node.js Fastify 發送端專案
+│       ├── package.json
+│       ├── tsconfig.json
+│       └── src/
+│           ├── index.ts
+│           ├── entities/
+│           │   └── TestResult.ts
+│           ├── limiters/
+│           │   ├── bottleneck.ts
+│           │   ├── rate-limiter-flexible.ts
+│           │   └── limiter.ts
+│           └── routes/
+│               ├── bottleneck.ts
+│               ├── rate-limiter-flexible.ts
+│               └── limiter.ts
 └── README.md
 ```
 
@@ -37,26 +52,31 @@ api-limiter-compare/
 ### 發送端 (Sender)
 
 - **Port**: 4000
-- **測試設定**: 20 req/s (100 次/5 秒)，執行 10 秒
-- **三個測試端點**:
+- **測試設定**: 20 req/s，執行 10 秒
+- **兩種實作**:
 
-#### 1. `/test/basic` - 基本庫 Limiter
+#### Go Fiber 實作
 
-使用 `golang.org/x/time/rate` 實作
+測試三種 Go rate limiter：
 
-#### 2. `/test/juju` - Juju Ratelimit
+1. `/test/basic` - 使用 `golang.org/x/time/rate` (Go 官方擴展庫)
+2. `/test/juju` - 使用 `github.com/juju/ratelimit` (Token Bucket)
+3. `/test/uber` - 使用 `go.uber.org/ratelimit` (Leaky Bucket)
 
-使用 `github.com/juju/ratelimit` 實作
+#### Node.js Fastify 實作 (TypeScript)
 
-#### 3. `/test/uber` - Uber Ratelimit
+測試三種 Node.js rate limiter：
 
-使用 `go.uber.org/ratelimit` 實作
+1. `/test/bottleneck` - 使用 `bottleneck` (功能豐富的 rate limiter)
+2. `/test/rate-limiter-flexible` - 使用 `rate-limiter-flexible` (靈活的解決方案)
+3. `/test/limiter` - 使用 `limiter` (輕量級 token bucket)
 
 ## 安裝與執行
 
 ### 前置需求
 
 - Go 1.21 或更高版本
+- Node.js 18 或更高版本 (如果要執行 Node.js 版本)
 
 ### 安裝依賴
 
@@ -67,11 +87,18 @@ cd receiver
 go mod download
 ```
 
-#### 發送端
+#### 發送端 - Go Fiber
 
 ```bash
 cd sender/go-fiber
 go mod download
+```
+
+#### 發送端 - Node.js Fastify
+
+```bash
+cd sender/nodejs-fastify
+npm install
 ```
 
 ### 啟動服務
@@ -94,6 +121,10 @@ go run main.go
 
 #### 2. 啟動發送端
 
+選擇其中一個發送端執行（兩者使用相同的 port 4000，不能同時運行）：
+
+**選項 A：Go Fiber 發送端**
+
 在第二個終端視窗執行：
 
 ```bash
@@ -111,26 +142,53 @@ go run main.go
    - GET /test/uber   (Uber Ratelimit)
 ```
 
+**選項 B：Node.js Fastify 發送端**
+
+在第二個終端視窗執行：
+
+```bash
+cd sender/nodejs-fastify
+npm run dev
+```
+
+你應該會看到：
+
+```
+🚀 發送端伺服器啟動於 http://localhost:4000
+📝 可用端點:
+   - GET /test/bottleneck              (Bottleneck)
+   - GET /test/rate-limiter-flexible   (Rate Limiter Flexible)
+   - GET /test/limiter                 (Limiter)
+```
+
 ## 執行測試
 
 在第三個終端視窗，執行以下命令來測試不同的 limiter：
 
-### 測試基本庫 Limiter
+### Go Fiber 發送端測試
 
 ```bash
+# 測試基本庫 Limiter
 curl http://localhost:4000/test/basic
-```
 
-### 測試 Juju Ratelimit
-
-```bash
+# 測試 Juju Ratelimit
 curl http://localhost:4000/test/juju
+
+# 測試 Uber Ratelimit
+curl http://localhost:4000/test/uber
 ```
 
-### 測試 Uber Ratelimit
+### Node.js Fastify 發送端測試
 
 ```bash
-curl http://localhost:4000/test/uber
+# 測試 Bottleneck
+curl http://localhost:4000/test/bottleneck
+
+# 測試 Rate Limiter Flexible
+curl http://localhost:4000/test/rate-limiter-flexible
+
+# 測試 Limiter
+curl http://localhost:4000/test/limiter
 ```
 
 ## 輸出結果
@@ -195,39 +253,63 @@ curl http://localhost:4000/test/uber
 
 ## Rate Limiter 比較
 
+### Go 實作
+
 | Limiter | 套件                        | 特點                             |
 | ------- | --------------------------- | -------------------------------- |
 | Basic   | `golang.org/x/time/rate`    | Go 官方擴展庫，Token Bucket 算法 |
 | Juju    | `github.com/juju/ratelimit` | 簡單易用的 Token Bucket 實作     |
 | Uber    | `go.uber.org/ratelimit`     | Uber 開發的 Leaky Bucket 算法    |
 
+### Node.js 實作
+
+| Limiter               | 套件                    | 特點                                  |
+| --------------------- | ----------------------- | ------------------------------------- |
+| Bottleneck            | `bottleneck`            | 功能豐富，支援多種 rate limiting 模式 |
+| Rate Limiter Flexible | `rate-limiter-flexible` | 靈活的解決方案，支援多種後端儲存      |
+| Limiter               | `limiter`               | 輕量級 Token Bucket 實作              |
+
 ## 測試建議
 
-1. 先執行一次測試以確保兩個服務都正常運作
-2. 依序測試三種不同的 limiter
+1. 先執行一次測試以確保所有服務都正常運作
+2. 依序測試不同語言實作中的各種 limiter
 3. 比較各個 limiter 產生的統計檔案
 4. 觀察實際速率與目標速率的差異
 5. 分析每秒請求分布的均勻程度
+6. 比較 Go 和 Node.js 實作在相同 rate limiter 概念下的差異
+7. 評估不同 rate limiting 策略（Token Bucket vs Leaky Bucket）的效果
 
 ## 注意事項
 
 - 確保 port 3000 和 4000 未被其他程式佔用
+- Go Fiber 和 Node.js Fastify 發送端都使用 port 4000，**不能同時運行**
 - 每次測試完成後，接收端會在 5 秒後自動產生統計檔案
 - 統計檔案會儲存在 receiver 目錄下
 - 可以連續執行多個測試，每次都會產生新的統計檔案
+- 測試不同語言實作時，需要先停止當前的發送端，再啟動另一個
 
 ## 依賴套件
 
-### Receiver
+### Receiver (Go)
 
 - `github.com/gofiber/fiber/v2` - Web 框架
 
-### Sender
+### Sender - Go Fiber
 
 - `github.com/gofiber/fiber/v2` - Web 框架
 - `golang.org/x/time/rate` - Go 官方 rate limiter
 - `github.com/juju/ratelimit` - Juju rate limiter
 - `go.uber.org/ratelimit` - Uber rate limiter
+
+### Sender - Node.js Fastify (TypeScript)
+
+- `fastify` - Web 框架
+- `@fastify/cors` - CORS 支援
+- `axios` - HTTP 客戶端
+- `bottleneck` - Bottleneck rate limiter
+- `rate-limiter-flexible` - Rate Limiter Flexible
+- `limiter` - Limiter 套件
+- `typescript` - TypeScript 編譯器
 
 ## 授權
 
