@@ -1,6 +1,6 @@
 # API Rate Limiter 效能比較專案
 
-這個專案用於測試和比較不同程式語言與框架中的 rate limiter 實作效果，包含 Go Fiber 和 Node.js Fastify 兩種實作。
+這個專案用於測試和比較不同程式語言與框架中的 rate limiter 實作效果，包含 Go Fiber、Node.js Fastify 和 Python FastAPI 三種實作。
 
 ## 專案結構
 
@@ -19,21 +19,37 @@ api-limiter-compare/
 │   │       ├── basic.go   # golang.org/x/time/rate
 │   │       ├── juju.go    # github.com/juju/ratelimit
 │   │       └── uber.go    # go.uber.org/ratelimit
-│   └── nodejs-fastify/    # Node.js Fastify 發送端專案
-│       ├── package.json
-│       ├── tsconfig.json
-│       └── src/
-│           ├── index.ts
-│           ├── entities/
-│           │   └── TestResult.ts
-│           ├── limiters/
-│           │   ├── bottleneck.ts
-│           │   ├── rate-limiter-flexible.ts
-│           │   └── limiter.ts
-│           └── routes/
-│               ├── bottleneck.ts
-│               ├── rate-limiter-flexible.ts
-│               └── limiter.ts
+│   ├── nodejs-fastify/    # Node.js Fastify 發送端專案
+│   │   ├── package.json
+│   │   ├── tsconfig.json
+│   │   └── src/
+│   │       ├── index.ts
+│   │       ├── entities/
+│   │       │   └── TestResult.ts
+│   │       ├── limiters/
+│   │       │   ├── bottleneck.ts
+│   │       │   ├── rate-limiter-flexible.ts
+│   │       │   └── limiter.ts
+│   │       └── routes/
+│   │           ├── bottleneck.ts
+│   │           ├── rate-limiter-flexible.ts
+│   │           └── limiter.ts
+│   └── python-fastapi/    # Python FastAPI 發送端專案
+│       ├── requirements.txt
+│       ├── main.py
+│       ├── schemas/
+│       │   ├── __init__.py
+│       │   └── test_result.py
+│       ├── limiters/
+│       │   ├── __init__.py
+│       │   ├── pyrate_limiter.py
+│       │   ├── ratelimit.py
+│       │   └── limits_lib.py
+│       └── routes/
+│           ├── __init__.py
+│           ├── pyrate_limiter.py
+│           ├── ratelimit.py
+│           └── limits_lib.py
 └── README.md
 ```
 
@@ -53,7 +69,7 @@ api-limiter-compare/
 
 - **Port**: 4000
 - **測試設定**: 20 req/s，執行 10 秒
-- **兩種實作**:
+- **三種實作**:
 
 #### Go Fiber 實作
 
@@ -71,12 +87,21 @@ api-limiter-compare/
 2. `/test/rate-limiter-flexible` - 使用 `rate-limiter-flexible` (靈活的解決方案)
 3. `/test/limiter` - 使用 `limiter` (輕量級 token bucket)
 
+#### Python FastAPI 實作
+
+測試三種 Python rate limiter：
+
+1. `/test/pyrate-limiter` - 使用 `pyrate-limiter` (功能完整的 rate limiter)
+2. `/test/ratelimit` - 使用 `ratelimit` (簡單的裝飾器式 rate limiter)
+3. `/test/limits` - 使用 `limits` (支援多種策略與儲存後端)
+
 ## 安裝與執行
 
 ### 前置需求
 
 - Go 1.21 或更高版本
 - Node.js 18 或更高版本 (如果要執行 Node.js 版本)
+- Python 3.9 或更高版本 (如果要執行 Python 版本)
 
 ### 安裝依賴
 
@@ -101,6 +126,13 @@ cd sender/nodejs-fastify
 npm install
 ```
 
+#### 發送端 - Python FastAPI
+
+```bash
+cd sender/python-fastapi
+pip install -r requirements.txt
+```
+
 ### 啟動服務
 
 #### 1. 啟動接收端
@@ -121,7 +153,7 @@ go run main.go
 
 #### 2. 啟動發送端
 
-選擇其中一個發送端執行（兩者使用相同的 port 4000，不能同時運行）：
+選擇其中一個發送端執行（三者使用相同的 port 4000，不能同時運行）：
 
 **選項 A：Go Fiber 發送端**
 
@@ -161,6 +193,25 @@ npm run dev
    - GET /test/limiter                 (Limiter)
 ```
 
+**選項 C：Python FastAPI 發送端**
+
+在第二個終端視窗執行：
+
+```bash
+cd sender/python-fastapi
+python main.py
+```
+
+你應該會看到：
+
+```
+🚀 發送端伺服器啟動於 http://localhost:4000
+📝 可用端點:
+   - GET /test/pyrate-limiter    (Pyrate Limiter)
+   - GET /test/ratelimit         (Ratelimit)
+   - GET /test/limits            (Limits Library)
+```
+
 ## 執行測試
 
 在第三個終端視窗，執行以下命令來測試不同的 limiter：
@@ -189,6 +240,19 @@ curl http://localhost:4000/test/rate-limiter-flexible
 
 # 測試 Limiter
 curl http://localhost:4000/test/limiter
+```
+
+### Python FastAPI 發送端測試
+
+```bash
+# 測試 Pyrate Limiter
+curl http://localhost:4000/test/pyrate-limiter
+
+# 測試 Ratelimit
+curl http://localhost:4000/test/ratelimit
+
+# 測試 Limits
+curl http://localhost:4000/test/limits
 ```
 
 ## 輸出結果
@@ -269,6 +333,14 @@ curl http://localhost:4000/test/limiter
 | Rate Limiter Flexible | `rate-limiter-flexible` | 靈活的解決方案，支援多種後端儲存      |
 | Limiter               | `limiter`               | 輕量級 Token Bucket 實作              |
 
+### Python 實作
+
+| Limiter        | 套件             | 特點                                                   |
+| -------------- | ---------------- | ------------------------------------------------------ |
+| Pyrate Limiter | `pyrate-limiter` | 功能完整，支援多種 rate limiting 策略與非同步操作      |
+| Ratelimit      | `ratelimit`      | 簡單的裝飾器式 rate limiter，易於使用                  |
+| Limits         | `limits`         | 支援多種策略（FixedWindow、MovingWindow 等）與儲存後端 |
+
 ## 測試建議
 
 1. 先執行一次測試以確保所有服務都正常運作
@@ -276,13 +348,14 @@ curl http://localhost:4000/test/limiter
 3. 比較各個 limiter 產生的統計檔案
 4. 觀察實際速率與目標速率的差異
 5. 分析每秒請求分布的均勻程度
-6. 比較 Go 和 Node.js 實作在相同 rate limiter 概念下的差異
-7. 評估不同 rate limiting 策略（Token Bucket vs Leaky Bucket）的效果
+6. 比較 Go、Node.js 和 Python 實作在相同 rate limiter 概念下的差異
+7. 評估不同 rate limiting 策略（Token Bucket、Leaky Bucket、Fixed Window 等）的效果
+8. 測試不同程式語言在高併發情況下的效能表現
 
 ## 注意事項
 
 - 確保 port 3000 和 4000 未被其他程式佔用
-- Go Fiber 和 Node.js Fastify 發送端都使用 port 4000，**不能同時運行**
+- Go Fiber、Node.js Fastify 和 Python FastAPI 發送端都使用 port 4000，**不能同時運行**
 - 每次測試完成後，接收端會在 5 秒後自動產生統計檔案
 - 統計檔案會儲存在 receiver 目錄下
 - 可以連續執行多個測試，每次都會產生新的統計檔案
@@ -311,6 +384,11 @@ curl http://localhost:4000/test/limiter
 - `limiter` - Limiter 套件
 - `typescript` - TypeScript 編譯器
 
-## 授權
+### Sender - Python FastAPI
 
-本專案僅供測試與學習使用。
+- `fastapi` - Web 框架
+- `uvicorn` - ASGI 伺服器
+- `httpx` - 異步 HTTP 客戶端
+- `pyrate-limiter` - Pyrate Limiter (v3.9.0)
+- `ratelimit` - Ratelimit (v2.2.1)
+- `limits` - Limits (v3.13.0)
